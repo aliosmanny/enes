@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Seviye: Sistem Yöneticisi Sınavı</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --accent-color: #6c5ce7;
+            --success-color: #00b894;
+            --error-color: #d63031;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #2d3436;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            color: var(--text-color);
+        }
+
+        .quiz-wrapper {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #dfe6e9;
+        }
+
+        .header h2 {
+            margin: 0 0 10px 0;
+            font-size: 1.8rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            color: #636e72;
+            margin-bottom: 15px;
+        }
+
+        .progress-track {
+            height: 10px;
+            background-color: #dfe6e9;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-gradient);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-box {
+            min-height: 220px;
+            margin-bottom: 1.5rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .option-item {
+            background-color: #ffffff;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            font-size: 1rem;
+            position: relative;
+        }
+
+        .option-item:hover {
+            border-color: var(--accent-color);
+            background-color: #f0f3ff;
+            transform: translateY(-2px);
+        }
+
+        .option-item.selected {
+            border-color: var(--accent-color);
+            background-color: #eef2ff;
+            font-weight: 600;
+        }
+
+        .option-item.correct {
+            border-color: var(--success-color);
+            background-color: #dffff5;
+            color: #006b54;
+        }
+
+        .option-item.wrong {
+            border-color: var(--error-color);
+            background-color: #fff0f0;
+            color: #c0392b;
+        }
+
+        .feedback-area {
+            text-align: center;
+            font-weight: 700;
+            min-height: 1.5rem;
+            margin-top: 1rem;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 2rem;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-check {
+            background: var(--primary-gradient);
+            color: white;
+            flex-grow: 2;
+            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3);
+        }
+
+        .btn-nav {
+            background-color: #b2bec3;
+            color: white;
+        }
+
+        .btn-nav:hover {
+            background-color: #636e72;
+        }
+
+        .btn-nav:disabled {
+            background-color: #dfe6e9;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .quiz-container { padding: 1.5rem; }
+            .question-text { font-size: 1.1rem; }
+            .controls { flex-wrap: wrap; }
+            .btn-check { width: 100%; order: -1; margin-bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-wrapper">
+    <div class="quiz-container">
+        <div class="header">
+            <h2>Sistem Yöneticisi: Uzmanlık Sınavı</h2>
+            <div class="stats-bar">
+                <span id="q-counter">Soru 1 / 75</span>
+                <span id="score-counter">Skor: 0</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div class="question-box">
+            <div class="question-text" id="question">Soru yükleniyor...</div>
+            <div class="options-grid" id="options"></div>
+            <div class="feedback-area" id="feedback"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-nav" id="prev-btn" onclick="prevQ()">&#8592; Geri</button>
+            <button class="btn-check" id="check-btn" onclick="checkAns()">Kontrol Et</button>
+            <button class="btn-nav" id="next-btn" onclick="nextQ()">İleri &#8594;</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 75 SORULUK DEV VERİ SETİ ---
+    // Görsellerdeki notlar, parametreler, karşılaştırmalar detaylandırıldı.
+    const quizData = [
+        // --- BÖLÜM 1: LINUX TEMELLERİ & PAKET YÖNETİMİ ---
+        {
+            question: "Linux dağıtım paket listelerini güncellemek (ancak yükleme yapmamak) için hangisi kullanılır?",
+            options: ["apt install", "apt update", "apt upgrade", "apt list"],
+            answer: 1
+        },
+        {
+            question: "'apt upgrade' komutu genellikle hangi komuttan HEMEN SONRA çalıştırılmalıdır?",
+            options: ["apt remove", "apt update", "reboot", "exit"],
+            answer: 1
+        },
+        {
+            question: "'apt install -y nano' komutundaki '-y' parametresinin tam karşılığı nedir?",
+            options: ["Tümüne 'Yes' (Onay) ver", "Yalnızca 'Yearly' (Yıllık) güncellemeleri al", "Yellow (Sarı) renk modunda kur", "Yetkili (Yield) modda çalıştır"],
+            answer: 0
+        },
+        {
+            question: "Birden fazla paketi aynı anda yüklemek için doğru söz dizimi (syntax) hangisidir?",
+            options: ["apt install paket1, paket2", "apt install paket1 && paket2", "apt install paket1 paket2", "apt add paket1 paket2"],
+            answer: 2
+        },
+        {
+            question: "Sistemde yeni bir kullanıcı oluşturmak için notlarda belirtilen komut hangisidir?",
+            options: ["newuser", "createuser", "useradd", "adduser"],
+            answer: 3
+        },
+        {
+            question: "'usermod -aG sudo user' komutundaki 'sudo' grubunun kullanıcıya sağladığı yetki nedir?",
+            options: ["Sadece internete erişim yetkisi", "Root (yönetici) seviyesinde yetkiler", "Sadece dosya okuma yetkisi", "Misafir (Guest) yetkisi"],
+            answer: 1
+        },
+        {
+            question: "Başka bir kullanıcının oturumuna geçmek için kullanılan komut yapısı hangisidir?",
+            options: ["su user_name", "cd user_name", "mount user_name", "ping user_name"],
+            answer: 0
+        },
+        {
+            question: "Mevcut kabuktan (bash) veya kullanıcı oturumundan çıkmak için ne yazılır?",
+            options: ["quit", "close", "exit", "leave"],
+            answer: 2
+        },
+        
+        // --- BÖLÜM 2: DOSYA SİSTEMİ & NAVİGASYON ---
+        {
+            question: "Şu anki konumda bulunan dosya ve klasörleri listelemek için hangisi kullanılır?",
+            options: ["cd", "mkdir", "ls -l", "rm"],
+            answer: 2
+        },
+        {
+            question: "'cd ~' komutu sizi nereye götürür?",
+            options: ["Sistemin kök (root) dizinine /", "Bir üst klasöre", "Home (kullanıcı ev) dizinine", "En son girilen klasöre"],
+            answer: 2
+        },
+        {
+            question: "'cd ..' komutunun işlevi nedir?",
+            options: ["Parent (bir üst) dizine geçiş yapar", "Gizli dosyaları gösterir", "Home dizinine döner", "Dosya adını değiştirir"],
+            answer: 0
+        },
+        {
+            question: "Sadece 'cd' yazıp enter'a basmak veya 'cd /' yazmak arasındaki fark nedir?",
+            options: ["Fark yoktur", "cd ana dizine, cd / kök dizine götürür", "cd / hata verir", "cd bilgisayarı kapatır"],
+            answer: 1
+        },
+        {
+            question: "Bir klasör oluşturmak için kullanılan komut hangisidir?",
+            options: ["touch", "mkdir <NAME>", "addfolder", "mount"],
+            answer: 1
+        },
+        {
+            question: "'rmdir' komutu ne işe yarar?",
+            options: ["Dosya siler", "Klasör oluşturur", "Klasör siler", "İsim değiştirir"],
+            answer: 2
+        },
+        {
+            question: "'mount' komutu parametresiz kullanıldığında ne yapar?",
+            options: ["Bağlantı oluşturur", "Mevcut bağlantıları (mounts) listeler", "Diskleri formatlar", "Hata verir"],
+            answer: 1
+        },
+        {
+            question: "Bir kaynağı hedefe bağlamak için kullanılan mount kalıbı nasıldır?",
+            options: ["mount hedef kaynak", "mount -t type kaynak hedef", "connect kaynak hedef", "link kaynak hedef"],
+            answer: 1
+        },
+
+        // --- BÖLÜM 3: EDİTÖRLER & DOSYA İÇERİĞİ ---
+        {
+            question: "Terminal tabanlı metin editörlerinden hangisi notlarda 'renkli editör' olarak tanımlanmıştır?",
+            options: ["nano", "vi", "vim", "notepad"],
+            answer: 2
+        },
+        {
+            question: "Linux'ta basit metin düzenlemek için hangisi KULLANILMAZ?",
+            options: ["nano", "vi", "vim", "paint"],
+            answer: 3
+        },
+        {
+            question: "'echo \"content\" > myfile.txt' komutu dosya varsa ne yapar?",
+            options: ["Hata verir", "Dosyanın sonuna ekler", "Dosya içeriğini siler ve üzerine yazar (overwrite)", "Dosyayı yedekler"],
+            answer: 2
+        },
+        {
+            question: "Bir metni dosyanın sonuna EKLEMEK (append) için hangi operatör kullanılır?",
+            options: [">", ">>", "|", "&"],
+            answer: 1
+        },
+        {
+            question: "'cat /etc/os-release' komutu bize neyi gösterir?",
+            options: ["Sadece çekirdek sürümünü", "İşletim sistemi hakkında detaylı bilgiyi", "Kullanıcı listesini", "Ağ ayarlarını"],
+            answer: 1
+        },
+        {
+            question: "'uname -a' komutu aşağıdaki bilgilerden hangisini VERMEZ?",
+            options: ["Kernel sürümü", "Hostname", "Donanım mimarisi", "Yüklü uygulamaların listesi"],
+            answer: 3
+        },
+        {
+            question: "Anlık bellek (RAM) kullanımını görmek için en uygun komut hangisidir?",
+            options: ["mem", "storage", "free", "space"],
+            answer: 2
+        },
+
+        // --- BÖLÜM 4: DOCKER - TEMEL KOMUTLAR ---
+        {
+            question: "Docker komutları hakkında yardım almak için hangisi kullanılır?",
+            options: ["docker --h", "docker help", "docker --help", "docker /?"],
+            answer: 2
+        },
+        {
+            question: "Docker Desktop uygulamasını güncellemek için notlarda önerilen yöntem nedir?",
+            options: ["docker update komutu ile", "Software updates menüsünden", "Yeniden kurarak", "apt upgrade docker ile"],
+            answer: 1
+        },
+        {
+            question: "Docker Hub'da 'linux' araması yaparken 'stars=0' filtresi nasıl uygulanır?",
+            options: ["docker search linux stars=0", "docker search --filter stars=0 linux", "docker find linux 0", "docker query linux"],
+            answer: 1
+        },
+        {
+            question: "Sistemde yüklü olan image'ları listelemek için hangi komut kullanılır?",
+            options: ["docker list images", "docker images", "docker show images", "docker image -all"],
+            answer: 1
+        },
+        {
+            question: "Sadece çalışan değil, durmuş olan container'ları da görmek için hangi parametre şarttır?",
+            options: ["-all veya -a", "-list veya -l", "-show veya -s", "-hidden"],
+            answer: 0
+        },
+        {
+            question: "Docker durumunu (info) görmek için hangi komut kullanılır?",
+            options: ["docker status", "docker state", "docker info", "docker check"],
+            answer: 2
+        },
+
+        // --- BÖLÜM 5: DOCKER - YÖNETİM & YAŞAM DÖNGÜSÜ ---
+        {
+            question: "Bir Docker image'ını '.tar' dosyası olarak kaydetmek (save) için doğru komut hangisidir?",
+            options: ["docker save -o <FILE> <IMAGE>", "docker export <IMAGE>", "docker download <IMAGE>", "docker zip <IMAGE>"],
+            answer: 0
+        },
+        {
+            question: "Container üzerinde yapılan değişiklikleri yeni bir Image'a dönüştürmek için hangi komut kullanılır?",
+            options: ["docker convert", "docker build", "docker commit", "docker save"],
+            answer: 2
+        },
+        {
+            question: "'docker commit ubuntu1 ubuntu1:latest' komutunda 'latest' neyi ifade eder?",
+            options: ["Container adını", "Image Tag'ini (etiketini)", "Dosya uzantısını", "Kullanıcı adını"],
+            answer: 1
+        },
+        {
+            question: "Çalışan bir container'a 'kapanma sinyali' (graceful shutdown) gönderen komut hangisidir?",
+            options: ["docker kill", "docker rm", "docker stop", "docker pause"],
+            answer: 2
+        },
+        {
+            question: "'docker start -ai ubuntu1' komutundaki '-ai' neyi sağlar?",
+            options: ["Arka planda çalışmasını", "Attach ve Interactive (Bağlan ve Etkileşime geç)", "Auto Install", "All Images"],
+            answer: 1
+        },
+        {
+            question: "Yeni bir Docker ağı oluştururken driver belirtmek için hangi parametre kullanılır?",
+            options: ["--type", "--driver bridge", "--net", "--mode"],
+            answer: 1
+        },
+        {
+            question: "Docker Desktop'ı kapatmak için komut satırında net bir komut var mıdır?",
+            options: ["Evet, docker shutdown", "Hayır, ??? işareti ile belirtilmiş, arayüzden kapatılır", "Evet, docker exit", "Evet, docker kill server"],
+            answer: 1
+        },
+
+        // --- BÖLÜM 6: DOCKER - SİLME & YÜKLEME (RESETLEME) ---
+        {
+            question: "Çalışan bir container'ı ACİL olarak (aniden) durdurmak için ne kullanılır?",
+            options: ["docker stop", "docker kill", "docker pause", "docker end"],
+            answer: 1
+        },
+        {
+            question: "Bir container'ı tamamen silmek için hangi komut kullanılır?",
+            options: ["docker delete", "docker rmi", "docker rm", "docker erase"],
+            answer: 2
+        },
+        {
+            question: "Bir Image'ı (Kalıbı) diskten silmek için hangi komut kullanılır?",
+            options: ["docker rm", "docker rmi", "docker del img", "docker remove-image"],
+            answer: 1
+        },
+        {
+            question: "Dışarıdan alınan bir .tar dosyasını Docker'a image olarak yüklemek için hangi komut kullanılır?",
+            options: ["docker load -i <FILENAME>", "docker open <FILENAME>", "docker install <FILENAME>", "docker import <FILENAME>"],
+            answer: 0
+        },
+        {
+            question: "Hub yerine Lokalden yüklemeler için hangi komutlar incelenmelidir?",
+            options: ["Get ve Post", "Push ve Pull", "Upload ve Download", "Import ve Export"],
+            answer: 1
+        },
+        
+        // --- BÖLÜM 7: DOCKER - RUN DETAYLARI ---
+        {
+            question: "'docker run -dit ...' komutundaki '-d' parametresi ne anlama gelir?",
+            options: ["Delete (Sil)", "Detach (Arka planda çalıştır)", "Debug (Hata ayıklama)", "Download (İndir)"],
+            answer: 1
+        },
+        {
+            question: "Docker port yönlendirmesi yapılırken (örn: -p 8080:80) sıralama nasıldır?",
+            options: ["ContainerPort:HostPort", "HostPort:ContainerPort (Local:Container)", "Random:Fixed", "TCP:UDP"],
+            answer: 1
+        },
+        {
+            question: "'docker run ... ubuntu bash' komutunun sonundaki 'bash' neyi ifade eder?",
+            options: ["Container ismini", "Image ismini", "Çalıştırılacak komutu (shell)", "Ağ sürücüsünü"],
+            answer: 2
+        },
+        {
+            question: "Çalışan bir container'ın komut satırına sonradan bağlanmak için hangi komut kullanılır?",
+            options: ["docker connect", "docker attach", "docker join", "docker merge"],
+            answer: 1
+        },
+
+        // --- BÖLÜM 8: WSL (WINDOWS SUBSYSTEM FOR LINUX) ---
+        {
+            question: "WSL komutları yardım menüsü için hangisi kullanılır?",
+            options: ["wsl --help", "wsl /?", "help wsl", "wsl -h"],
+            answer: 0
+        },
+        {
+            question: "Yüklü Linux dağıtımlarının durumunu (Running/Stopped) görmek için hangisi kullanılır?",
+            options: ["wsl --list", "wsl --list --verbose", "wsl --status", "wsl --show"],
+            answer: 1
+        },
+        {
+            question: "Online olarak yüklenebilecek dağıtımları listelemek için parametre nedir?",
+            options: ["--online", "--web", "--cloud", "--store"],
+            answer: 0
+        },
+        {
+            question: "WSL güncellemesi için hangi komut kullanılır?",
+            options: ["wsl --upgrade", "wsl --update", "wsl --new", "wsl --refresh"],
+            answer: 1
+        },
+        {
+            question: "Tüm WSL alt sistemini kapatmak (shutdown) için komut nedir?",
+            options: ["wsl --stop", "wsl --off", "wsl --shutdown", "wsl --exit"],
+            answer: 2
+        },
+        {
+            question: "Yüklü bir dağıtımı (örn: Ubuntu) varsayılan yapmak için hangisi kullanılır?",
+            options: ["wsl --set-default Ubuntu", "wsl --default Ubuntu", "wsl --make-default Ubuntu", "wsl --select Ubuntu"],
+            answer: 0
+        },
+        {
+            question: "WSL'de varsayılan dağıtımı 'root' kullanıcısı ile başlatmak için ne yazılır?",
+            options: ["wsl --user root", "wsl --root", "wsl --admin", "wsl -u root"],
+            answer: 0
+        },
+
+        // --- BÖLÜM 9: WSL - YÖNETİM VE RESETLEME ---
+        {
+            question: "Çalışan belirli bir dağıtımı durdurmak için hangi komut kullanılır?",
+            options: ["wsl --stop ubuntu", "wsl --terminate ubuntu", "wsl --kill ubuntu", "wsl --end ubuntu"],
+            answer: 1
+        },
+        {
+            question: "Bir dağıtımın kaydını silmek ve kök dosya sistemini kaldırmak için ne kullanılır?",
+            options: ["wsl --delete", "wsl --remove", "wsl --unregister", "wsl --erase"],
+            answer: 2
+        },
+        {
+            question: "Export edilmiş bir yedeği (tar dosyasını) geri yüklemek (import) için sıralama nasıldır?",
+            options: ["wsl --import <DistroName> <InstallLocation> <FileName>", "wsl --import <FileName> <DistroName>", "wsl --load <File>", "wsl --restore <File>"],
+            answer: 0
+        },
+        {
+            question: "WSL Import işleminde disk ömrünü uzatmak için notlarda ne önerilmiştir?",
+            options: ["SSD kullanılmalıdır", "Kurulum konumu (F: -> ramdisk) olursa disk ömrü uzar", "Dosya sıkıştırılmalıdır", "FAT32 kullanılmalıdır"],
+            answer: 1
+        },
+        {
+            question: "Belirli bir dağıtımı belirli bir kullanıcı ile çalıştırmak için komut nasıldır?",
+            options: ["wsl --distribution ubuntu --user user", "wsl --run ubuntu --as user", "wsl -d ubuntu -u user", "Hem A hem C doğrudur"], // Basitleştirildi: Görseldeki tam hali A şıkkı
+            answer: 0
+        },
+
+        // --- BÖLÜM 10: SANALLAŞTIRMA MANTIĞI (VM vs CONTAINER) ---
+        {
+            question: "Sanal Makineler (VM) izolasyonu hangi seviyede sağlar?",
+            options: ["İşletim sistemi seviyesi (OS Level)", "Donanım seviyesi (Hardware-level)", "Uygulama seviyesi", "Ağ seviyesi"],
+            answer: 1
+        },
+        {
+            question: "Docker Container'lar izolasyonu hangi seviyede sağlar?",
+            options: ["Donanım seviyesi", "Host Kernel'in ortak kullanımı (OS level)", "Fiziksel seviye", "BIOS seviyesi"],
+            answer: 1
+        },
+        {
+            question: "Güvenlik açısından hangisi 'Donanım seviyesinde' olduğu için daha güvenli kabul edilir?",
+            options: ["Docker", "Virtual Machine (VM)", "Kubernetes", "Podman"],
+            answer: 1
+        },
+        {
+            question: "Bir bilgisayar üzerinde farklı işletim sistemlerini (Windows üzerinde Linux gibi) bir arada kullanmak için hangisi temel çözümdür?",
+            options: ["Docker", "Virtual Machine", "Notepad", "Terminal"],
+            answer: 1
+        },
+        {
+            question: "Hangisi kendi özel işletim sistemine (Guest OS) ihtiyaç duymaz?",
+            options: ["Virtual Machine", "Docker Container", "Sanal PC", "VMware"],
+            answer: 1
+        },
+        {
+            question: "Aynı işletim sistemi görüntüsünü birden fazla yapının ortak kullanması hangi teknolojinin özelliğidir?",
+            options: ["VM", "Docker Container", "Dual Boot", "RAID"],
+            answer: 1
+        },
+        {
+            question: "Projeleri taşıma/göç ettirme (migration) güçlüklerini minimize eden teknoloji hangisidir?",
+            options: ["Sanal Makineler", "Fiziksel Sunucular", "Docker", "Veritabanları"],
+            answer: 2
+        },
+        {
+            question: "Hosting hizmetleri için kaynak tüketimi açısından hangisi 'fazla' tüketim yapar?",
+            options: ["Docker", "Virtual Machines (VM)", "Microservices", "Containers"],
+            answer: 1
+        },
+        {
+            question: "Docker hangi tür hizmetlere 'çok uygun' olarak tanımlanmıştır?",
+            options: ["Grafik tasarım", "Oyun oynama", "Hosting hizmetleri", "Ofis uygulamaları"],
+            answer: 2
+        },
+
+        // --- BÖLÜM 11: İŞLETİM SİSTEMLERİ & DESKTOP ---
+        {
+            question: "Aşağıdakilerden hangisi bir 'Linux Server' dağıtımı örneğidir?",
+            options: ["Windows 10", "MacOS", "RedHat", "Android"],
+            answer: 2
+        },
+        {
+            question: "Hangi Linux dağıtımı notlarda listelenmemiştir?",
+            options: ["Ubuntu", "Debian", "Fedora", "Kali Linux"], // Notlarda Kali yok
+            answer: 3
+        },
+        {
+            question: "Aşağıdakilerden hangisi Unix tabanlı bir sunucu işletim sistemidir?",
+            options: ["Windows Server", "Sun Solaris", "MS-DOS", "ReactOS"],
+            answer: 1
+        },
+        {
+            question: "IBM AIX ve HP-UX hangi kategoriye girer?",
+            options: ["Windows Server", "Linux Server", "Unix Servers", "Novell NetWare"],
+            answer: 2
+        },
+        {
+            question: "Novell NetWare hangi kategoride listelenmiştir?",
+            options: ["Linux", "Windows", "Unix", "Kendi başlığı altında sunucu işletim sistemi"],
+            answer: 3
+        },
+        {
+            question: "Linux Desktop ortam boyutları tablosunda en üstte (muhtemelen en küçük) olan hangisidir?",
+            options: ["gnome", "xfce4", "base", "mate"],
+            answer: 2
+        },
+        {
+            question: "Hangi masaüstü ortamı 'xrdp'den sonra listelenmiştir?",
+            options: ["base", "xfce4", "gnome", "lxde"],
+            answer: 1
+        },
+        {
+            question: "Listeye göre en altta yer alan (muhtemelen en büyük boyutlu) masaüstü paketi hangisidir?",
+            options: ["mate", "lxde", "ubuntu-gnome-desktop", "gnome"],
+            answer: 2
+        },
+        {
+            question: "Guest OS üzerinde her türlü uygulamanın (win32, java, python, 3D) çalışabildiği yapı hangisidir?",
+            options: ["Docker", "Virtual Machine", "WSL 1", "Chroot"],
+            answer: 1
+        },
+        {
+            question: "VM'de kaynak tüketiminin fazla olmasının sebebi nedir?",
+            options: ["Çok hızlı olması", "Her VM'in ayrı bir işletim sistemi (Guest OS) çalıştırması", "İnternet kullanması", "Disk boyutunun küçük olması"],
+            answer: 1
+        }
+    ];
+
+    // Değişkenler
+    let currentQIndex = 0;
+    let score = 0;
+    let userAnswers = new Array(quizData.length).fill(null);
+    let isChecked = new Array(quizData.length).fill(false);
+
+    // Element Seçimi
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const feedbackEl = document.getElementById('feedback');
+    const qCounterEl = document.getElementById('q-counter');
+    const scoreCounterEl = document.getElementById('score-counter');
+    const progressBar = document.getElementById('progress-bar');
+    const checkBtn = document.getElementById('check-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function loadQuestion() {
+        const qData = quizData[currentQIndex];
+        
+        // Soru metni
+        questionEl.innerText = qData.question;
+        
+        // Sayaçlar
+        qCounterEl.innerText = `Soru ${currentQIndex + 1} / ${quizData.length}`;
+        scoreCounterEl.innerText = `Skor: ${score}`;
+        
+        // Progress Bar
+        const progress = ((currentQIndex + 1) / quizData.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        // Seçenekleri temizle ve oluştur
+        optionsEl.innerHTML = '';
+        feedbackEl.innerText = '';
+        feedbackEl.className = 'feedback-area'; // reset classes
+
+        qData.options.forEach((opt, index) => {
+            const div = document.createElement('div');
+            div.innerText = opt;
+            div.classList.add('option-item');
+
+            // Eğer daha önce cevap verilmişse
+            if (userAnswers[currentQIndex] === index) {
+                div.classList.add('selected');
+            }
+
+            // Kontrol edilmişse
+            if (isChecked[currentQIndex]) {
+                div.style.pointerEvents = 'none';
+                if (index === qData.answer) {
+                    div.classList.add('correct');
+                } else if (index === userAnswers[currentQIndex]) {
+                    div.classList.add('wrong');
+                }
+            } else {
+                div.onclick = () => selectOption(index);
+            }
+            optionsEl.appendChild(div);
+        });
+
+        // Buton durumları
+        prevBtn.disabled = currentQIndex === 0;
+        nextBtn.innerText = (currentQIndex === quizData.length - 1) ? "BİTİR" : "İLERİ \u2192";
+
+        if (isChecked[currentQIndex]) {
+            checkBtn.style.display = 'none';
+            showFeedbackMsg();
+        } else {
+            checkBtn.style.display = 'block';
+            checkBtn.disabled = userAnswers[currentQIndex] === null;
+        }
+    }
+
+    function selectOption(index) {
+        userAnswers[currentQIndex] = index;
+        
+        // Görsel güncelleme
+        const items = document.querySelectorAll('.option-item');
+        items.forEach(i => i.classList.remove('selected'));
+        items[index].classList.add('selected');
+
+        checkBtn.disabled = false;
+    }
+
+    function checkAns() {
+        if (userAnswers[currentQIndex] === null) return;
+
+        isChecked[currentQIndex] = true;
+        const qData = quizData[currentQIndex];
+        const items = document.querySelectorAll('.option-item');
+
+        // Doğru şıkkı her zaman yeşil yak
+        items[qData.answer].classList.add('correct');
+
+        if (userAnswers[currentQIndex] === qData.answer) {
+            score++;
+            scoreCounterEl.innerText = `Skor: ${score}`;
+        } else {
+            items[userAnswers[currentQIndex]].classList.add('wrong');
+        }
+
+        items.forEach(i => i.style.pointerEvents = 'none');
+        checkBtn.style.display = 'none';
+        showFeedbackMsg();
+    }
+
+    function showFeedbackMsg() {
+        const qData = quizData[currentQIndex];
+        if (userAnswers[currentQIndex] === qData.answer) {
+            feedbackEl.innerText = "Mükemmel! Doğru cevap.";
+            feedbackEl.style.color = "var(--success-color)";
+            feedbackEl.style.backgroundColor = "#dffff5";
+        } else {
+            feedbackEl.innerText = "Maalesef yanlış.";
+            feedbackEl.style.color = "var(--error-color)";
+            feedbackEl.style.backgroundColor = "#fff0f0";
+        }
+    }
+
+    function nextQ() {
+        if (currentQIndex < quizData.length - 1) {
+            currentQIndex++;
+            loadQuestion();
+        } else {
+            let finalMsg = `Sınav Tamamlandı!\nToplam Skorun: ${score} / ${quizData.length}`;
+            if(score > 65) finalMsg += "\nHarika bir sonuç! Konuya hakimsin.";
+            else finalMsg += "\nBiraz daha tekrar yapabilirsin.";
+            alert(finalMsg);
+        }
+    }
+
+    function prevQ() {
+        if (currentQIndex > 0) {
+            currentQIndex--;
+            loadQuestion();
+        }
+    }
+
+    // Başlat
+    loadQuestion();
+
+</script>
+
+</body>
+</html>
